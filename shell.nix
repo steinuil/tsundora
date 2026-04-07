@@ -24,14 +24,8 @@ pkgs.stdenv.mkDerivation {
     # Other compile time dependencies
     openssl
 
-    # libsoup
-    libsoup_3
-    gnutls
-    glib-networking
-
     # PDF
-    gtk4-layer-shell
-    poppler
+    libopus
 
     # SQLite
     sqlite
