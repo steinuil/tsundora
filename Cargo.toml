@@ -1,0 +1,16 @@
+[package]
+name = "tsundora"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+glib = { version = "0.21.5" }
+gio = { version = "0.21.5" }
+soup3 = "0.8.0"
+gtk = { version = "0.10.3", package = "gtk4", features = ["gnome_49"] }
+adw = { version = "0.8.1", package = "libadwaita", features = ["v1_9"] }
+relm4 = { version = "0.10.1", features = ["adw", "gnome_49", "libadwaita"] }
+relm4-components = { version = "0.10.1" }
+thiserror = { version = "2.0.18" }
+tsclientlib = "0.2.0"
+tsproto-packets = "0.1.0"
