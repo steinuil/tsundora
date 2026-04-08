@@ -1,10 +1,6 @@
-use adw::prelude::{
-    ActionRowExt as _, ExpanderRowExt as _, PreferencesGroupExt as _, PreferencesRowExt as _,
-};
-use gtk::prelude::{BoxExt as _, ButtonExt, OrientableExt as _, TextViewExt, WidgetExt as _};
-use relm4::{
-    ComponentParts, ComponentSender, RelmWidgetExt as _, SimpleComponent, component::Connector,
-};
+use adw::prelude::{ActionRowExt as _, ExpanderRowExt as _, PreferencesRowExt as _};
+use gtk::prelude::{BoxExt as _, OrientableExt as _, WidgetExt as _};
+use relm4::{ComponentParts, ComponentSender, RelmWidgetExt as _, SimpleComponent};
 
 #[derive(Debug)]
 pub struct ChannelList {}

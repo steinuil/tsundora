@@ -2,7 +2,7 @@ mod channel;
 mod channel_list;
 
 use gio::prelude::ApplicationExt as _;
-use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
+use gtk::prelude::{GtkWindowExt as _, OrientableExt, WidgetExt as _};
 use relm4::{
     Component, ComponentController, ComponentParts, ComponentSender, RelmWidgetExt,
     SimpleComponent, component::Connector,
@@ -33,39 +33,31 @@ impl SimpleComponent for Model {
         adw::ApplicationWindow {
             set_title: Some("Tsundora"),
 
-            adw::BottomSheet {
+            adw::ToolbarView {
+                add_top_bar = &adw::HeaderBar {
+                    pack_end = &gtk::MenuButton {
+                        set_tooltip_text: Some("Menu"),
+                        set_icon_name: "open-menu-symbolic",
+                        set_primary: true,
+                        set_menu_model: Some(&primary_menu)
+                    },
+                },
+
                 #[name = "main"]
                 #[wrap(Some)]
-                set_content = &adw::ToolbarView {
-                    add_top_bar = &adw::HeaderBar {
-                        pack_end = &gtk::MenuButton {
-                            set_tooltip_text: Some("Menu"),
-                            set_icon_name: "open-menu-symbolic",
-                            set_primary: true,
-                            set_menu_model: Some(&primary_menu)
-                        },
-                    },
-                },
-
-                #[wrap(Some)]
-                set_sheet = &adw::ToolbarView {
-                    #[wrap(Some)]
-                    set_content = &adw::StatusPage {
-                        set_icon_name: Some("go-down-symbolic"),
-                    },
-                },
-
-                #[wrap(Some)]
-                set_bottom_bar = &gtk::CenterBox {
-                    add_css_class: "toolbar",
-                    set_height_request: 46,
+                set_content = &adw::OverlaySplitView {
+                    set_sidebar_position: gtk::PackType::End,
 
                     #[wrap(Some)]
-                    set_center_widget = &gtk::Label::new(Some("Pull up here")) {
-                        set_ellipsize: gdk::pango::EllipsizeMode::End,
+                    set_sidebar = &gtk::CenterBox {
+
+                        #[wrap(Some)]
+                        set_center_widget = &gtk::Label {
+                            set_label: "Chat, perhaps",
+                        }
                     }
                 }
-            }
+            },
         }
     }
 
