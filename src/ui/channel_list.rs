@@ -1,9 +1,15 @@
+use super::channel;
 use adw::prelude::{ActionRowExt as _, ExpanderRowExt as _, PreferencesRowExt as _};
 use gtk::prelude::{BoxExt as _, OrientableExt as _, WidgetExt as _};
-use relm4::{ComponentParts, ComponentSender, RelmWidgetExt as _, SimpleComponent};
+use relm4::{
+    Component, ComponentController, ComponentParts, ComponentSender, RelmWidgetExt as _,
+    SimpleComponent, component::Connector,
+};
 
 #[derive(Debug)]
-pub struct ChannelList {}
+pub struct ChannelList {
+    channels: Connector<channel::Channel>,
+}
 
 relm4::new_action_group!(pub ChannelActionGroup, "channel");
 relm4::new_stateless_action!(PlaceholderAction, ChannelActionGroup, "placeholder");
@@ -32,6 +38,7 @@ impl SimpleComponent for ChannelList {
         adw::Clamp {
             set_maximum_size: 600,
 
+            #[name = "channels"]
             gtk::Box {
                 set_orientation: gtk::Orientation::Vertical,
                 set_spacing: 12,
@@ -174,7 +181,18 @@ impl SimpleComponent for ChannelList {
         sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
         let widgets = view_output!();
-        let model = ChannelList {};
+
+        let channels = channel::Channel::builder().launch(channel::Init {
+            name: "Default Channel".to_string(),
+            topic: Some("Channel topic".to_string()),
+            description: Some("This is the default channel the default channel the default channel the default channel the default channel".to_string()),
+            client_count: 3,
+            nesting_level: 0,
+        });
+
+        widgets.channels.append(channels.widget());
+
+        let model = ChannelList { channels };
 
         ComponentParts { model, widgets }
     }
