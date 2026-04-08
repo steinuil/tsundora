@@ -4,8 +4,8 @@ mod channel_list;
 use gio::prelude::ApplicationExt as _;
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use relm4::{
-    Component, ComponentController, ComponentParts, ComponentSender, SimpleComponent,
-    component::Connector,
+    Component, ComponentController, ComponentParts, ComponentSender, RelmWidgetExt,
+    SimpleComponent, component::Connector,
 };
 
 #[derive(Debug)]
@@ -33,16 +33,38 @@ impl SimpleComponent for Model {
         adw::ApplicationWindow {
             set_title: Some("Tsundora"),
 
-            #[name = "main"]
-            adw::ToolbarView {
-                add_top_bar = &adw::HeaderBar {
-                    pack_end = &gtk::MenuButton {
-                        set_tooltip_text: Some("Menu"),
-                        set_icon_name: "open-menu-symbolic",
-                        set_primary: true,
-                        set_menu_model: Some(&primary_menu)
+            adw::BottomSheet {
+                #[name = "main"]
+                #[wrap(Some)]
+                set_content = &adw::ToolbarView {
+                    add_top_bar = &adw::HeaderBar {
+                        pack_end = &gtk::MenuButton {
+                            set_tooltip_text: Some("Menu"),
+                            set_icon_name: "open-menu-symbolic",
+                            set_primary: true,
+                            set_menu_model: Some(&primary_menu)
+                        },
                     },
                 },
+
+                #[wrap(Some)]
+                set_sheet = &adw::ToolbarView {
+                    #[wrap(Some)]
+                    set_content = &adw::StatusPage {
+                        set_icon_name: Some("go-down-symbolic"),
+                    },
+                },
+
+                #[wrap(Some)]
+                set_bottom_bar = &gtk::CenterBox {
+                    add_css_class: "toolbar",
+                    set_height_request: 46,
+
+                    #[wrap(Some)]
+                    set_center_widget = &gtk::Label::new(Some("Pull up here")) {
+                        set_ellipsize: gdk::pango::EllipsizeMode::End,
+                    }
+                }
             }
         }
     }
@@ -52,6 +74,21 @@ impl SimpleComponent for Model {
         root: Self::Root,
         _sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
+        relm4::set_global_css(
+            r#"
+            .user-avatar {
+                border-radius: 999px;
+                outline: 2px solid transparent;
+                outline-offset: 2px;
+                transition: outline-color 200ms ease-in-out;
+            }
+
+            .speaking {
+                outline-color: @accent_bg_color;
+            }
+            "#,
+        );
+
         let widgets = view_output!();
 
         let clist = channel_list::ChannelList::builder().launch(());

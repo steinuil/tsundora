@@ -3,8 +3,15 @@ use gtk::prelude::WidgetExt as _;
 use relm4::{ComponentParts, ComponentSender, SimpleComponent};
 
 #[derive(Debug)]
+pub struct Init {
+    channel: tsclientlib::data::Channel,
+    clients: Vec<tsclientlib::data::Client>,
+}
+
+#[derive(Debug)]
 pub struct Channel {
     channel: tsclientlib::data::Channel,
+    icon: Option<gdk::Texture>,
     clients: Vec<tsclientlib::data::Client>,
 }
 
@@ -20,11 +27,11 @@ impl SimpleComponent for Channel {
                 #[watch]
                 set_title: &model.channel.name,
 
-                add_prefix = &adw::Avatar::new(30, Some(&model.channel.name), true) {
+                add_prefix = &adw::Avatar::new(40, None, true) {
                     #[watch]
                     set_text: Some(&model.channel.name),
-
-                    // TODO add channel icon
+                    #[watch]
+                    set_custom_image: model.icon.as_ref(),
                 },
 
                 add_suffix = &gtk::Button::with_label("Join") {
