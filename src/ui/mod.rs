@@ -1,3 +1,4 @@
+mod channel;
 mod channel_list;
 
 use gio::prelude::ApplicationExt as _;
