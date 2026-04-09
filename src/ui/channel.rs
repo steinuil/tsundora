@@ -2,7 +2,7 @@ use super::user;
 use adw::prelude::{ExpanderRowExt as _, PreferencesRowExt as _};
 use gtk::prelude::{BoxExt as _, ButtonExt as _, OrientableExt as _, WidgetExt as _};
 use relm4::{
-    ComponentParts, ComponentSender, FactorySender, RelmWidgetExt as _, SimpleComponent,
+    FactorySender, RelmWidgetExt as _,
     prelude::{FactoryComponent, FactoryVecDeque},
 };
 

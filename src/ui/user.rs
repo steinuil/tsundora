@@ -1,6 +1,6 @@
 use adw::prelude::{ActionRowExt as _, PreferencesRowExt as _};
 use gtk::prelude::WidgetExt as _;
-use relm4::{RelmWidgetExt as _, prelude::FactoryComponent};
+use relm4::{FactorySender, RelmWidgetExt as _, prelude::FactoryComponent};
 
 #[derive(Debug)]
 pub struct Init {
@@ -60,16 +60,12 @@ impl FactoryComponent for User {
         }
     }
 
-    fn init_model(
-        init: Self::Init,
-        _index: &Self::Index,
-        _sender: relm4::FactorySender<Self>,
-    ) -> Self {
+    fn init_model(init: Self::Init, _index: &Self::Index, _sender: FactorySender<Self>) -> Self {
         User {
             name: init.name,
             is_speaking: init.is_speaking,
         }
     }
 
-    fn update(&mut self, (): Self::Input, _sender: relm4::FactorySender<Self>) {}
+    fn update(&mut self, (): Self::Input, _sender: FactorySender<Self>) {}
 }

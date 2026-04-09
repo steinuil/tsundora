@@ -1,10 +1,6 @@
 use super::{channel, user};
-use adw::prelude::{ActionRowExt as _, ExpanderRowExt as _, PreferencesRowExt as _};
-use gtk::prelude::{BoxExt as _, OrientableExt as _, WidgetExt as _};
-use relm4::{
-    Component, ComponentController, ComponentParts, ComponentSender, RelmWidgetExt as _,
-    SimpleComponent, component::Connector, prelude::FactoryVecDeque,
-};
+use gtk::prelude::{BoxExt as _, OrientableExt as _};
+use relm4::{ComponentParts, ComponentSender, SimpleComponent, prelude::FactoryVecDeque};
 
 #[derive(Debug)]
 pub struct ChannelList {
@@ -48,7 +44,7 @@ impl SimpleComponent for ChannelList {
     fn init(
         (): Self::Init,
         root: Self::Root,
-        sender: ComponentSender<Self>,
+        _sender: ComponentSender<Self>,
     ) -> ComponentParts<Self> {
         let mut channels = FactoryVecDeque::builder()
             .launch(gtk::Box::new(gtk::Orientation::Vertical, 12))
@@ -103,5 +99,5 @@ impl SimpleComponent for ChannelList {
         ComponentParts { model, widgets }
     }
 
-    fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>) {}
+    // fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>) {}
 }

@@ -3,10 +3,10 @@ mod channel_list;
 mod user;
 
 use gio::prelude::ApplicationExt as _;
-use gtk::prelude::{GtkWindowExt as _, OrientableExt, WidgetExt as _};
+use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use relm4::{
-    Component, ComponentController, ComponentParts, ComponentSender, RelmWidgetExt,
-    SimpleComponent, component::Connector,
+    Component, ComponentController, ComponentParts, ComponentSender, SimpleComponent,
+    component::Connector,
 };
 
 #[derive(Debug)]
