@@ -1,14 +1,18 @@
+use super::user;
 use adw::prelude::{ExpanderRowExt as _, PreferencesRowExt as _};
 use gtk::prelude::{BoxExt as _, ButtonExt as _, OrientableExt as _, WidgetExt as _};
-use relm4::{ComponentParts, ComponentSender, RelmWidgetExt as _, SimpleComponent};
+use relm4::{
+    ComponentParts, ComponentSender, FactorySender, RelmWidgetExt as _, SimpleComponent,
+    prelude::{FactoryComponent, FactoryVecDeque},
+};
 
 #[derive(Debug)]
 pub struct Init {
     pub name: String,
     pub topic: Option<String>,
     pub description: Option<String>,
-    pub client_count: usize,
     pub nesting_level: u16,
+    pub clients: Vec<user::Init>,
 }
 
 #[derive(Debug)]
@@ -18,8 +22,8 @@ pub struct Channel {
     description: Option<String>,
     is_current: bool,
     icon: Option<gdk::Texture>,
-    client_count: usize,
     nesting_level: u16,
+    clients: FactoryVecDeque<user::User>,
 }
 
 #[derive(Debug)]
@@ -30,11 +34,13 @@ pub enum Input {
 relm4::new_action_group!(pub ChannelActionGroup, "channel");
 relm4::new_stateless_action!(PlaceholderAction, ChannelActionGroup, "placeholder");
 
-#[relm4::component(pub)]
-impl SimpleComponent for Channel {
+#[relm4::factory(pub)]
+impl FactoryComponent for Channel {
     type Init = Init;
     type Input = Input;
     type Output = ();
+    type CommandOutput = ();
+    type ParentWidget = gtk::Box;
 
     menu! {
         channel_menu: {
@@ -51,27 +57,30 @@ impl SimpleComponent for Channel {
     }
 
     view! {
+        #[root]
         adw::PreferencesGroup {
-            set_margin_end: (channel.nesting_level * 20) as i32,
+            #[watch]
+            set_margin_end: (self.nesting_level * 20) as i32,
 
+            #[name(expander)]
             adw::ExpanderRow {
                 #[watch]
-                set_title: &channel.name,
+                set_title: &self.name,
 
                 #[watch]
-                set_subtitle: &format!("{} users", channel.client_count),
+                set_subtitle: &format!("{} users", self.clients.len()),
 
                 add_prefix = &adw::Avatar::new(40, None, true) {
                     #[watch]
-                    set_text: Some(&channel.name),
+                    set_text: Some(&self.name),
 
                     #[watch]
-                    set_custom_image: channel.icon.as_ref(),
+                    set_custom_image: self.icon.as_ref(),
 
                     add_css_class: "user-avatar",
 
                     #[watch]
-                    set_class_active[channel.is_current]: "speaking",
+                    set_class_active[self.is_current]: "speaking",
 
                     set_valign: gtk::Align::Center,
                 },
@@ -89,17 +98,17 @@ impl SimpleComponent for Channel {
                     connect_clicked => Input::ToggleJoinLeave,
 
                     #[watch]
-                    set_class_active[channel.is_current]: "destructive-action",
+                    set_class_active[self.is_current]: "destructive-action",
 
                     adw::ButtonContent {
                         #[watch]
-                        set_icon_name: if channel.is_current {
+                        set_icon_name: if self.is_current {
                             "application-exit-symbolic"
                         } else {
                             "audio-input-microphone-symbolic"
                         },
                         #[watch]
-                        set_label: if channel.is_current { "Leave" } else { "Join" },
+                        set_label: if self.is_current { "Leave" } else { "Join" },
                     }
                 },
 
@@ -110,9 +119,9 @@ impl SimpleComponent for Channel {
 
                     gtk::Label {
                         #[watch]
-                        set_label?: &channel.topic,
+                        set_label?: &self.topic,
                         #[watch]
-                        set_visible: channel.topic.is_some(),
+                        set_visible: self.topic.is_some(),
                         add_css_class: "heading",
                         set_wrap: true,
                         set_wrap_mode: gdk::pango::WrapMode::WordChar,
@@ -121,59 +130,55 @@ impl SimpleComponent for Channel {
 
                     gtk::Label {
                         #[watch]
-                        set_label?: &channel.description,
+                        set_label?: &self.description,
                         #[watch]
-                        set_visible: channel.description.is_some(),
+                        set_visible: self.description.is_some(),
                         add_css_class: "body",
                         set_wrap: true,
                         set_wrap_mode: gdk::pango::WrapMode::WordChar,
                         set_xalign: 0.0,
                     },
 
-                    #[name = "users"]
-                    adw::PreferencesGroup {
-
-                    },
+                    self.clients.widget() -> &adw::PreferencesGroup { }
                 }
             }
         }
     }
 
-    fn init(
-        init: Self::Init,
-        root: Self::Root,
-        _sender: ComponentSender<Self>,
-    ) -> ComponentParts<Self> {
-        let channel = Channel {
+    fn init_model(init: Self::Init, _index: &Self::Index, _sender: FactorySender<Self>) -> Self {
+        let mut clients = FactoryVecDeque::builder()
+            .launch(adw::PreferencesGroup::new())
+            .detach();
+
+        clients.extend(init.clients);
+
+        Channel {
             name: init.name,
             topic: init.topic,
             description: init.description,
             icon: None,
             is_current: false,
-            client_count: init.client_count,
             nesting_level: init.nesting_level,
-        };
-
-        let widgets = view_output!();
-
-        ComponentParts {
-            model: channel,
-            widgets,
+            clients,
         }
     }
 
-    fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>) {
+    fn update_with_view(
+        &mut self,
+        widgets: &mut ChannelWidgets,
+        message: Self::Input,
+        sender: FactorySender<Self>,
+    ) {
         match message {
             Input::ToggleJoinLeave => {
                 self.is_current = !self.is_current;
 
-                // if self.is_current {
-                //     self.join_leave_button.add_css_class("destructive-action");
-                // } else {
-                //     self.join_leave_button
-                //         .remove_css_class("destructive-action");
-                // }
+                if self.is_current {
+                    widgets.expander.set_expanded(true);
+                }
             }
         }
+
+        self.update_view(widgets, sender);
     }
 }

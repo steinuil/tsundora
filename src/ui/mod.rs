@@ -1,5 +1,6 @@
 mod channel;
 mod channel_list;
+mod user;
 
 use gio::prelude::ApplicationExt as _;
 use gtk::prelude::{GtkWindowExt as _, OrientableExt, WidgetExt as _};
