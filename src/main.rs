@@ -16,13 +16,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let identity = Identity::create();
 
-    let tsclientlib_logger = logger.new(slog::o!());
-
     let mut conn = Connection::build("localhost:9987")
         .name("steen-dev")
         .channel("Default Channel")
         .identity(identity)
-        .logger(tsclientlib_logger)
+        .logger(logger)
         .connect()?;
 
     let runtime = tokio::runtime::Builder::new_multi_thread()
