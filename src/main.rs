@@ -30,16 +30,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .enable_io()
         .build()?;
 
+    let broker = Box::leak(Box::new(relm4::MessageBroker::new()));
+
+    let sender = broker.sender();
+
     runtime.spawn(async move {
         loop {
             let next_event = conn.events().next().await;
 
             match next_event {
                 Some(Ok(StreamItem::BookEvents(ev))) => {
+                    for ev in &ev {
+                        match ev {
+                            tsclientlib::events::Event::PropertyAdded {
+                                id: tsclientlib::events::PropertyId::Server,
+                                invoker: _,
+                                extra: _,
+                            } => {
+                                sender.send(ui::Input::Placeholder);
+                            }
+                            _ => {}
+                        }
+                    }
+                    glib::g_message!("Tsundora", "{:?}", ev);
+
                     // println!("State {:#?}", conn.get_state().unwrap());
                     // println!("BookEvents {:#?}", ev);
                 }
-                Some(Ok(ev)) => {
+                Some(Ok(_ev)) => {
                     // glib::g_message!("Tsundora", "{:?}", ev);
                 }
                 Some(Err(e)) => {
@@ -54,7 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let app = relm4::main_adw_application();
     app.set_application_id(Some("work.neets.Tsundora"));
 
-    let app = relm4::RelmApp::from_app(app);
+    let app = relm4::RelmApp::from_app(app).with_broker(broker);
 
     app.run::<ui::Model>(());
 

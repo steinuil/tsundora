@@ -11,6 +11,7 @@ use relm4::{
 
 #[derive(Debug)]
 pub enum Input {
+    Placeholder,
     Quit,
 }
 
@@ -98,6 +99,7 @@ impl SimpleComponent for Model {
     fn update(&mut self, msg: Self::Input, _sender: ComponentSender<Self>) {
         match msg {
             Input::Quit => relm4::main_adw_application().quit(),
+            Input::Placeholder => {}
         }
     }
 }
