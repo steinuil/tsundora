@@ -60,14 +60,14 @@ impl slog::Drain for GlibDrain {
             slog::Level::Trace => glib::LogLevel::Debug,
         };
 
-        let mut message = MessageKeys::new(record.msg().to_string());
+        let mut keys_serializer = MessageKeys::new(record.msg().to_string());
         values
-            .serialize(record, &mut message)
+            .serialize(record, &mut keys_serializer)
             .expect("serializer can't fail");
 
         let fields = vec![
             glib::LogField::new(self.glib_domain_key, self.domain.as_bytes()),
-            glib::LogField::new(self.message_key, message.message.as_bytes()),
+            glib::LogField::new(self.message_key, keys_serializer.message.as_bytes()),
             glib::LogField::new(self.code_file_key, record.file().as_bytes()),
             glib::LogField::new(self.code_line_key, record.line().to_string().as_bytes()),
             glib::LogField::new(self.code_func_key, record.function().as_bytes()),
