@@ -71,9 +71,7 @@ impl SimpleComponent for Channel {
                     add_css_class: "user-avatar",
 
                     #[watch]
-                    add_css_class?: if channel.is_current { Some("speaking") } else { None },
-                    #[watch]
-                    remove_css_class?: if channel.is_current { None } else { Some("speaking") },
+                    set_class_active[channel.is_current]: "speaking",
 
                     set_valign: gtk::Align::Center,
                 },
@@ -91,9 +89,7 @@ impl SimpleComponent for Channel {
                     connect_clicked => Input::ToggleJoinLeave,
 
                     #[watch]
-                    add_css_class?: if channel.is_current { Some("destructive-action") } else { None },
-                    #[watch]
-                    remove_css_class?: if channel.is_current { None } else { Some("destructive-action") },
+                    set_class_active[channel.is_current]: "destructive-action",
 
                     adw::ButtonContent {
                         #[watch]
