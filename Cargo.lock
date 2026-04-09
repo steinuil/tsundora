@@ -3074,6 +3074,7 @@ dependencies = [
 name = "tsundora"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "gdk-pixbuf",
  "gdk4",
  "gio",
@@ -3082,7 +3083,11 @@ dependencies = [
  "libadwaita",
  "relm4",
  "relm4-components",
+ "slog",
+ "slog-async",
+ "slog-term",
  "thiserror 2.0.18",
+ "tokio",
  "tsclientlib",
  "tsproto-packets",
 ]
