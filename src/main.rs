@@ -23,48 +23,51 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .logger(logger)
         .connect()?;
 
-    let runtime = tokio::runtime::Builder::new_multi_thread()
-        .enable_time()
-        .enable_io()
-        .build()?;
-
     let broker = Box::leak(Box::new(relm4::MessageBroker::new()));
 
     let sender = broker.sender();
 
-    runtime.spawn(async move {
-        loop {
-            let next_event = conn.events().next().await;
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .enable_io()
+            .build()
+            .expect("failed to initialize tokio runtime");
 
-            match next_event {
-                Some(Ok(StreamItem::BookEvents(ev))) => {
-                    for ev in &ev {
-                        match ev {
-                            tsclientlib::events::Event::PropertyAdded {
-                                id: tsclientlib::events::PropertyId::Server,
-                                invoker: _,
-                                extra: _,
-                            } => {
-                                sender.send(ui::Input::Placeholder);
+        runtime.spawn(async move {
+            loop {
+                let next_event = conn.events().next().await;
+
+                match next_event {
+                    Some(Ok(StreamItem::BookEvents(ev))) => {
+                        for ev in &ev {
+                            match ev {
+                                tsclientlib::events::Event::PropertyAdded {
+                                    id: tsclientlib::events::PropertyId::Server,
+                                    invoker: _,
+                                    extra: _,
+                                } => {
+                                    sender.send(ui::Input::Placeholder);
+                                }
+                                _ => {}
                             }
-                            _ => {}
                         }
-                    }
-                    glib::g_message!("Tsundora", "{:?}", ev);
+                        glib::g_message!("Tsundora", "{:?}", ev);
 
-                    // println!("State {:#?}", conn.get_state().unwrap());
-                    // println!("BookEvents {:#?}", ev);
+                        // println!("State {:#?}", conn.get_state().unwrap());
+                        // println!("BookEvents {:#?}", ev);
+                    }
+                    Some(Ok(_ev)) => {
+                        // glib::g_message!("Tsundora", "{:?}", ev);
+                    }
+                    Some(Err(e)) => {
+                        glib::g_warning!("Tsundora", "Error {:?}", e);
+                        break;
+                    }
+                    None => break,
                 }
-                Some(Ok(_ev)) => {
-                    // glib::g_message!("Tsundora", "{:?}", ev);
-                }
-                Some(Err(e)) => {
-                    glib::g_warning!("Tsundora", "Error {:?}", e);
-                    break;
-                }
-                None => break,
             }
-        }
+        });
     });
 
     let app = relm4::main_adw_application();
