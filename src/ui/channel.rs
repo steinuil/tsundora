@@ -139,7 +139,16 @@ impl FactoryComponent for Channel {
                         set_xalign: 0.0,
                     },
 
-                    self.clients.widget() -> &adw::PreferencesGroup { }
+                    self.clients.widget() -> &adw::PreferencesGroup { },
+
+                    adw::PreferencesGroup {
+                        #[watch]
+                        set_visible: self.clients.is_empty(),
+
+                        adw::ActionRow {
+                            set_title: "No users",
+                        },
+                    },
                 }
             }
         }

@@ -1,10 +1,16 @@
+use std::collections::HashMap;
+
 use super::channel;
 use gtk::prelude::{BoxExt as _, OrientableExt as _};
-use relm4::{ComponentParts, ComponentSender, SimpleComponent, prelude::FactoryVecDeque};
+use relm4::{
+    ComponentParts, ComponentSender, SimpleComponent,
+    prelude::{DynamicIndex, FactoryVecDeque},
+};
 
 #[derive(Debug)]
 pub struct ChannelList {
     channels: FactoryVecDeque<channel::Channel>,
+    channels_by_id: HashMap<tsclientlib::ChannelId, DynamicIndex>,
 }
 
 #[derive(Debug)]
@@ -55,23 +61,35 @@ impl SimpleComponent for ChannelList {
             .launch(gtk::Box::new(gtk::Orientation::Vertical, 12))
             .detach();
 
-        let model = ChannelList { channels };
+        let channels_by_id = HashMap::new();
+
+        let model = ChannelList {
+            channels,
+            channels_by_id,
+        };
 
         let widgets = view_output!();
 
         ComponentParts { model, widgets }
     }
 
-    fn update(&mut self, message: Self::Input, sender: ComponentSender<Self>) {
+    fn update(&mut self, message: Self::Input, _sender: ComponentSender<Self>) {
         match message {
             Input::AddChannel(ch) => {
-                self.channels.guard().push_back(channel::Init {
+                glib::g_message!("Tsundora", "{:?}", ch);
+
+                let index = self.channels.guard().push_back(channel::Init {
                     name: ch.name,
-                    topic: ch.topic,
+                    topic: match ch.topic {
+                        None => None,
+                        Some(s) if s.is_empty() => None,
+                        Some(s) => Some(s),
+                    },
                     description: None,
                     nesting_level: 0,
                     clients: vec![],
                 });
+                self.channels_by_id.insert(ch.id, index);
             }
         }
     }
