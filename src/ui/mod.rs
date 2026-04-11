@@ -2,6 +2,8 @@ mod channel;
 mod channel_list;
 mod user;
 
+use std::collections::HashMap;
+
 use gio::prelude::ApplicationExt as _;
 use gtk::prelude::{GtkWindowExt as _, WidgetExt as _};
 use relm4::{
@@ -11,6 +13,8 @@ use relm4::{
 
 #[derive(Debug)]
 pub enum Input {
+    Connected,
+    ChannelList(HashMap<tsclientlib::ChannelId, tsclientlib::data::Channel>),
     Placeholder,
     Quit,
 }
@@ -99,7 +103,16 @@ impl SimpleComponent for Model {
     fn update(&mut self, msg: Self::Input, _sender: ComponentSender<Self>) {
         match msg {
             Input::Quit => relm4::main_adw_application().quit(),
-            Input::Placeholder => {}
+
+            Input::ChannelList(channels) => {
+                for channel in channels.into_values() {
+                    self.channel_list
+                        .sender()
+                        .emit(channel_list::Input::AddChannel(channel));
+                }
+            }
+
+            _ => {}
         }
     }
 }

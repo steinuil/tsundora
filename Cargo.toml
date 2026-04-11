@@ -15,6 +15,7 @@ relm4-components = { version = "0.10.1" }
 thiserror = { version = "2.0.18" }
 tsclientlib = "0.2.0"
 tsproto-packets = "0.1.0"
+ts-bookkeeping = "0.1.0"
 tokio = { version = "1.51.0" }
 futures = { version = "0.3.32" }
 slog = { version = "2.8.2" }

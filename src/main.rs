@@ -1,10 +1,12 @@
-use futures::StreamExt as _;
 use gio::prelude::ApplicationExt;
 use glib_drain::GlibDrain;
 use slog::Drain as _;
-use tsclientlib::{Connection, Identity, StreamItem};
+use tsclientlib::{Connection, Identity};
+
+use crate::teamspeak::Teamspeak;
 
 mod glib_drain;
+mod teamspeak;
 mod ui;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -15,13 +17,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let identity = Identity::create();
-
-    let mut conn = Connection::build("localhost:9987")
-        .name("steen-dev")
-        .channel("Default Channel")
-        .identity(identity)
-        .logger(logger)
-        .connect()?;
 
     let broker = Box::leak(Box::new(relm4::MessageBroker::new()));
 
@@ -34,39 +29,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .build()
             .expect("failed to initialize tokio runtime");
 
-        runtime.spawn(async move {
-            loop {
-                let next_event = conn.events().next().await;
+        runtime.block_on(async move {
+            let conn = Connection::build("localhost:9987")
+                .name("steen-dev")
+                .channel("Default Channel")
+                .identity(identity)
+                .logger(logger);
 
-                match next_event {
-                    Some(Ok(StreamItem::BookEvents(ev))) => {
-                        for ev in &ev {
-                            match ev {
-                                tsclientlib::events::Event::PropertyAdded {
-                                    id: tsclientlib::events::PropertyId::Server,
-                                    invoker: _,
-                                    extra: _,
-                                } => {
-                                    sender.send(ui::Input::Placeholder);
-                                }
-                                _ => {}
-                            }
-                        }
-                        glib::g_message!("Tsundora", "{:?}", ev);
-
-                        // println!("State {:#?}", conn.get_state().unwrap());
-                        // println!("BookEvents {:#?}", ev);
-                    }
-                    Some(Ok(_ev)) => {
-                        // glib::g_message!("Tsundora", "{:?}", ev);
-                    }
-                    Some(Err(e)) => {
-                        glib::g_warning!("Tsundora", "Error {:?}", e);
-                        break;
-                    }
-                    None => break,
-                }
-            }
+            Teamspeak::start(conn, sender.clone()).await.unwrap();
         });
     });
 

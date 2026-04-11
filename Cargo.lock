@@ -3088,6 +3088,7 @@ dependencies = [
  "slog-term",
  "thiserror 2.0.18",
  "tokio",
+ "ts-bookkeeping",
  "tsclientlib",
  "tsproto-packets",
 ]
