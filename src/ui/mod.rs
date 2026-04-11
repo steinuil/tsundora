@@ -16,6 +16,7 @@ pub enum Input {
     Connected,
     ChannelList(HashMap<tsclientlib::ChannelId, tsclientlib::data::Channel>),
     AddUser(tsclientlib::data::Client),
+    RemoveUser(tsclientlib::ChannelId, tsclientlib::ClientId),
     Placeholder,
     Quit,
 }
@@ -113,10 +114,17 @@ impl SimpleComponent for Model {
                 }
             }
 
-            Input::AddUser(user) => self
-                .channel_list
-                .sender()
-                .emit(channel_list::Input::AddUser(user)),
+            Input::AddUser(user) => {
+                self.channel_list
+                    .sender()
+                    .emit(channel_list::Input::AddUser(user));
+            }
+
+            Input::RemoveUser(channel_id, user_id) => {
+                self.channel_list
+                    .sender()
+                    .emit(channel_list::Input::RemoveUser(channel_id, user_id));
+            }
 
             _ => {}
         }

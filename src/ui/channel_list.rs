@@ -17,6 +17,7 @@ pub struct ChannelList {
 pub enum Input {
     AddChannel(tsclientlib::data::Channel),
     AddUser(tsclientlib::data::Client),
+    RemoveUser(tsclientlib::ChannelId, tsclientlib::ClientId),
 }
 
 relm4::new_action_group!(pub ChannelActionGroup, "channel");
@@ -97,6 +98,13 @@ impl SimpleComponent for ChannelList {
                 if let Some(index) = self.channels_by_id.get(&user.channel) {
                     self.channels
                         .send(index.current_index(), channel::Input::AddUser(user));
+                }
+            }
+
+            Input::RemoveUser(channel_id, user_id) => {
+                if let Some(index) = self.channels_by_id.get(&channel_id) {
+                    self.channels
+                        .send(index.current_index(), channel::Input::RemoveUser(user_id));
                 }
             }
         }

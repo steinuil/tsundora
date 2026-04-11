@@ -2,8 +2,8 @@ use crate::ui;
 use futures::StreamExt as _;
 use thiserror::Error;
 use tsclientlib::{
-    ConnectOptions, Connection, InMessage, StreamItem,
-    events::{Event, PropertyId},
+    ConnectOptions, Connection, InMessage, OutCommandExt as _, StreamItem,
+    events::{Event, PropertyId, PropertyValue},
 };
 
 #[derive(Debug, Error)]
@@ -63,23 +63,63 @@ impl Teamspeak {
     }
 
     #[allow(unused_variables)]
-    fn handle_event(&self, ev: StreamItem) -> Result<(), Error> {
+    fn handle_event(&mut self, ev: StreamItem) -> Result<(), Error> {
+        glib::g_message!("Tsundora", "message: {:?}", &ev);
+
         match ev {
             StreamItem::BookEvents(events) => {
                 for ev in events {
-                    glib::g_message!("Tsundora", "{:?}", ev);
+                    match ev {
+                        Event::PropertyAdded { id, invoker, extra } => match id {
+                            PropertyId::Client(id) => {
+                                let state = self.conn.get_state()?;
+
+                                if let Some(client) = state.clients.get(&id) {
+                                    glib::g_message!("Tsundora", "add user {}", &id);
+                                    self.send_ui(ui::Input::AddUser(client.clone()))?;
+                                }
+                            }
+                            _ => {}
+                        },
+                        Event::PropertyChanged {
+                            id,
+                            old,
+                            invoker,
+                            extra,
+                        } => {}
+                        Event::PropertyRemoved {
+                            id,
+                            old,
+                            invoker,
+                            extra,
+                        } => match old {
+                            PropertyValue::Client(client) => {
+                                self.send_ui(ui::Input::RemoveUser(client.channel, client.id))?;
+                            }
+                            _ => {}
+                        },
+                        Event::Message {
+                            target,
+                            invoker,
+                            message,
+                        } => {}
+                    }
                 }
 
                 Ok(())
             }
             StreamItem::MessageEvent(in_message) => match in_message {
                 InMessage::ChannelListFinished(_) => {
-                    let state = &self.conn.get_state()?;
+                    let state = self.conn.get_state()?;
+
                     self.send_ui(ui::Input::ChannelList(state.channels.clone()))?;
+
                     for user in state.clients.values() {
                         glib::g_message!("Tsundora", "user: {:?}", user);
                         self.send_ui(ui::Input::AddUser(user.clone()))?;
                     }
+
+                    state.server.set_subscribed(true).send(&mut self.conn)?;
 
                     Ok(())
                 }

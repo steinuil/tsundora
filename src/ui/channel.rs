@@ -1,9 +1,11 @@
+use std::collections::HashMap;
+
 use super::user;
 use adw::prelude::{ExpanderRowExt as _, PreferencesRowExt as _};
 use gtk::prelude::{BoxExt as _, ButtonExt as _, OrientableExt as _, WidgetExt as _};
 use relm4::{
     FactorySender, RelmWidgetExt as _,
-    prelude::{FactoryComponent, FactoryVecDeque},
+    prelude::{DynamicIndex, FactoryComponent, FactoryVecDeque},
 };
 
 #[derive(Debug)]
@@ -24,12 +26,14 @@ pub struct Channel {
     icon: Option<gdk::Texture>,
     nesting_level: u16,
     clients: FactoryVecDeque<user::User>,
+    clients_by_id: HashMap<tsclientlib::ClientId, DynamicIndex>,
 }
 
 #[derive(Debug)]
 pub enum Input {
     ToggleJoinLeave,
     AddUser(tsclientlib::data::Client),
+    RemoveUser(tsclientlib::ClientId),
 }
 
 relm4::new_action_group!(pub ChannelActionGroup, "channel");
@@ -170,6 +174,7 @@ impl FactoryComponent for Channel {
             is_current: false,
             nesting_level: init.nesting_level,
             clients,
+            clients_by_id: HashMap::new(),
         }
     }
 
@@ -189,10 +194,18 @@ impl FactoryComponent for Channel {
             }
 
             Input::AddUser(user) => {
-                self.clients.guard().push_back(user::Init {
+                let index = self.clients.guard().push_back(user::Init {
                     name: user.name,
                     is_speaking: false,
                 });
+
+                self.clients_by_id.insert(user.id, index);
+            }
+
+            Input::RemoveUser(user_id) => {
+                if let Some(index) = self.clients_by_id.remove(&user_id) {
+                    self.clients.guard().remove(index.current_index());
+                }
             }
         }
 
