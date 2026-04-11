@@ -9,6 +9,7 @@ use relm4::{
 
 #[derive(Debug)]
 pub struct ChannelList {
+    own_id: tsclientlib::ClientId,
     channels: FactoryVecDeque<channel::Channel>,
     channels_by_id: HashMap<tsclientlib::ChannelId, DynamicIndex>,
 }
@@ -66,6 +67,8 @@ impl SimpleComponent for ChannelList {
         let channels_by_id = HashMap::new();
 
         let model = ChannelList {
+            // TODO this view should be shown only when connected
+            own_id: tsclientlib::ClientId(u16::MAX),
             channels,
             channels_by_id,
         };

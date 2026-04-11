@@ -2,7 +2,7 @@ use crate::ui;
 use futures::StreamExt as _;
 use thiserror::Error;
 use tsclientlib::{
-    ConnectOptions, Connection, InMessage, OutCommandExt as _, StreamItem,
+    ConnectOptions, Connection, InMessage, OutCommandExt as _, StreamItem, data,
     events::{Event, PropertyId, PropertyValue},
 };
 
@@ -66,14 +66,14 @@ impl Teamspeak {
     fn handle_event(&mut self, ev: StreamItem) -> Result<(), Error> {
         log::info!("message: {:?}", &ev);
 
+        let state = self.conn.get_state()?;
+
         match ev {
             StreamItem::BookEvents(events) => {
                 for ev in events {
                     match ev {
                         Event::PropertyAdded { id, invoker, extra } => match id {
                             PropertyId::Client(id) => {
-                                let state = self.conn.get_state()?;
-
                                 if let Some(client) = state.clients.get(&id) {
                                     log::info!("add user {}", &id);
                                     self.send_ui(ui::Input::AddUser(client.clone()))?;
@@ -110,12 +110,9 @@ impl Teamspeak {
             }
             StreamItem::MessageEvent(in_message) => match in_message {
                 InMessage::ChannelListFinished(_) => {
-                    let state = self.conn.get_state()?;
-
                     self.send_ui(ui::Input::ChannelList(state.channels.clone()))?;
 
                     for user in state.clients.values() {
-                        log::info!("user: {:?}", user);
                         self.send_ui(ui::Input::AddUser(user.clone()))?;
                     }
 
