@@ -78,8 +78,6 @@ impl SimpleComponent for ChannelList {
     fn update(&mut self, message: Self::Input, _sender: ComponentSender<Self>) {
         match message {
             Input::AddChannel(ch) => {
-                // glib::g_message!("Tsundora", "{:?}", ch);
-
                 let index = self.channels.guard().push_back(channel::Init {
                     name: ch.name,
                     topic: match ch.topic {

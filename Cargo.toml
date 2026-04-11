@@ -21,3 +21,4 @@ futures = { version = "0.3.32" }
 slog = { version = "2.8.2" }
 slog-term = { version = "2.9.2" }
 slog-async = { version = "2.8.0" }
+log = "0.4.29"

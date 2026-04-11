@@ -43,7 +43,7 @@ impl Teamspeak {
                     if !connected && is_connection_event(&ev) {
                         self.send_ui(ui::Input::Connected)?;
 
-                        glib::g_info!("Tsundora", "connected to TeamSpeak server");
+                        log::info!("connected to TeamSpeak server");
 
                         connected = true;
                     }
@@ -64,7 +64,7 @@ impl Teamspeak {
 
     #[allow(unused_variables)]
     fn handle_event(&mut self, ev: StreamItem) -> Result<(), Error> {
-        glib::g_message!("Tsundora", "message: {:?}", &ev);
+        log::info!("message: {:?}", &ev);
 
         match ev {
             StreamItem::BookEvents(events) => {
@@ -75,7 +75,7 @@ impl Teamspeak {
                                 let state = self.conn.get_state()?;
 
                                 if let Some(client) = state.clients.get(&id) {
-                                    glib::g_message!("Tsundora", "add user {}", &id);
+                                    log::info!("add user {}", &id);
                                     self.send_ui(ui::Input::AddUser(client.clone()))?;
                                 }
                             }
@@ -115,7 +115,7 @@ impl Teamspeak {
                     self.send_ui(ui::Input::ChannelList(state.channels.clone()))?;
 
                     for user in state.clients.values() {
-                        glib::g_message!("Tsundora", "user: {:?}", user);
+                        log::info!("user: {:?}", user);
                         self.send_ui(ui::Input::AddUser(user.clone()))?;
                     }
 

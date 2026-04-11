@@ -3081,6 +3081,7 @@ dependencies = [
  "glib",
  "gtk4",
  "libadwaita",
+ "log",
  "relm4",
  "relm4-components",
  "slog",

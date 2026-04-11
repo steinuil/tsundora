@@ -10,13 +10,9 @@ mod teamspeak;
 mod ui;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let logger = {
-        let drain = GlibDrain::new("tsclientlib");
-        let drain = slog_async::Async::new(drain).build().fuse();
-        slog::Logger::root(drain, slog::o!())
-    };
-
-    let identity = Identity::create();
+    let logger = Box::leak(Box::new(GlibDrain::new("Tsundora")));
+    log::set_logger(logger).expect("failed to initialize logger");
+    log::set_max_level(log::LevelFilter::max());
 
     let broker = Box::leak(Box::new(relm4::MessageBroker::new()));
 
@@ -30,11 +26,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .expect("failed to initialize tokio runtime");
 
         runtime.block_on(async move {
+            let drain = GlibDrain::new("tsclientlib");
+
+            let slogger = {
+                let drain = slog_async::Async::new(drain).build().fuse();
+                slog::Logger::root(drain, slog::o!())
+            };
+
+            let identity = Identity::create();
+
             let conn = Connection::build("localhost:9987")
                 .name("steen-dev")
                 .channel("Default Channel")
                 .identity(identity)
-                .logger(logger);
+                .logger(slogger);
 
             Teamspeak::start(conn, sender.clone()).await.unwrap();
         });

@@ -1,7 +1,9 @@
 //! Redirect slog to glib log.
 
+use glib::LogField;
 use slog::KV as _;
 
+#[derive(Debug, Clone)]
 pub struct GlibDrain {
     domain: String,
     message_key: &'static glib::GStr,
@@ -66,15 +68,59 @@ impl slog::Drain for GlibDrain {
             .expect("serializer can't fail");
 
         let fields = vec![
-            glib::LogField::new(self.glib_domain_key, self.domain.as_bytes()),
-            glib::LogField::new(self.message_key, keys_serializer.message.as_bytes()),
-            glib::LogField::new(self.code_file_key, record.file().as_bytes()),
-            glib::LogField::new(self.code_line_key, record.line().to_string().as_bytes()),
-            glib::LogField::new(self.code_func_key, record.function().as_bytes()),
+            LogField::new(self.glib_domain_key, self.domain.as_bytes()),
+            LogField::new(self.message_key, keys_serializer.message.as_bytes()),
+            LogField::new(self.code_file_key, record.file().as_bytes()),
+            LogField::new(self.code_line_key, record.line().to_string().as_bytes()),
+            LogField::new(self.code_func_key, record.function().as_bytes()),
         ];
 
         glib::log_structured_array(level, &fields);
 
         Ok(())
     }
+}
+
+impl log::Log for GlibDrain {
+    fn enabled(&self, _metadata: &log::Metadata) -> bool {
+        true
+    }
+
+    fn log(&self, record: &log::Record) {
+        let level = match record.level() {
+            log::Level::Error => glib::LogLevel::Error,
+            log::Level::Warn => glib::LogLevel::Warning,
+            log::Level::Info => glib::LogLevel::Message,
+            log::Level::Debug => glib::LogLevel::Info,
+            log::Level::Trace => glib::LogLevel::Debug,
+        };
+
+        let message = format!("{}", record.args());
+
+        let domain = record.target();
+
+        let mut fields = vec![
+            LogField::new(self.glib_domain_key, domain.as_bytes()),
+            LogField::new(self.message_key, message.as_bytes()),
+        ];
+
+        if let Some(file) = record.file() {
+            fields.push(LogField::new(self.code_file_key, file.as_bytes()));
+        }
+
+        if let Some(line) = record.line() {
+            fields.push(LogField::new(
+                self.code_line_key,
+                line.to_string().as_bytes(),
+            ));
+        }
+
+        if let Some(func) = record.module_path() {
+            fields.push(LogField::new(self.code_func_key, func.as_bytes()));
+        }
+
+        glib::log_structured_array(level, &fields);
+    }
+
+    fn flush(&self) {}
 }
