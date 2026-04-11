@@ -16,6 +16,7 @@ pub struct ChannelList {
 #[derive(Debug)]
 pub enum Input {
     AddChannel(tsclientlib::data::Channel),
+    AddUser(tsclientlib::data::Client),
 }
 
 relm4::new_action_group!(pub ChannelActionGroup, "channel");
@@ -76,7 +77,7 @@ impl SimpleComponent for ChannelList {
     fn update(&mut self, message: Self::Input, _sender: ComponentSender<Self>) {
         match message {
             Input::AddChannel(ch) => {
-                glib::g_message!("Tsundora", "{:?}", ch);
+                // glib::g_message!("Tsundora", "{:?}", ch);
 
                 let index = self.channels.guard().push_back(channel::Init {
                     name: ch.name,
@@ -90,6 +91,13 @@ impl SimpleComponent for ChannelList {
                     clients: vec![],
                 });
                 self.channels_by_id.insert(ch.id, index);
+            }
+
+            Input::AddUser(user) => {
+                if let Some(index) = self.channels_by_id.get(&user.channel) {
+                    self.channels
+                        .send(index.current_index(), channel::Input::AddUser(user));
+                }
             }
         }
     }

@@ -15,6 +15,7 @@ use relm4::{
 pub enum Input {
     Connected,
     ChannelList(HashMap<tsclientlib::ChannelId, tsclientlib::data::Channel>),
+    AddUser(tsclientlib::data::Client),
     Placeholder,
     Quit,
 }
@@ -111,6 +112,11 @@ impl SimpleComponent for Model {
                         .emit(channel_list::Input::AddChannel(channel));
                 }
             }
+
+            Input::AddUser(user) => self
+                .channel_list
+                .sender()
+                .emit(channel_list::Input::AddUser(user)),
 
             _ => {}
         }

@@ -65,12 +65,21 @@ impl Teamspeak {
     #[allow(unused_variables)]
     fn handle_event(&self, ev: StreamItem) -> Result<(), Error> {
         match ev {
-            StreamItem::BookEvents(events) => Ok(()),
+            StreamItem::BookEvents(events) => {
+                for ev in events {
+                    glib::g_message!("Tsundora", "{:?}", ev);
+                }
+
+                Ok(())
+            }
             StreamItem::MessageEvent(in_message) => match in_message {
                 InMessage::ChannelListFinished(_) => {
-                    let channels = &self.conn.get_state()?.channels;
-
-                    self.send_ui(ui::Input::ChannelList(channels.clone()))?;
+                    let state = &self.conn.get_state()?;
+                    self.send_ui(ui::Input::ChannelList(state.channels.clone()))?;
+                    for user in state.clients.values() {
+                        glib::g_message!("Tsundora", "user: {:?}", user);
+                        self.send_ui(ui::Input::AddUser(user.clone()))?;
+                    }
 
                     Ok(())
                 }

@@ -29,6 +29,7 @@ pub struct Channel {
 #[derive(Debug)]
 pub enum Input {
     ToggleJoinLeave,
+    AddUser(tsclientlib::data::Client),
 }
 
 relm4::new_action_group!(pub ChannelActionGroup, "channel");
@@ -185,6 +186,13 @@ impl FactoryComponent for Channel {
                 if self.is_current {
                     widgets.expander.set_expanded(true);
                 }
+            }
+
+            Input::AddUser(user) => {
+                self.clients.guard().push_back(user::Init {
+                    name: user.name,
+                    is_speaking: false,
+                });
             }
         }
 
